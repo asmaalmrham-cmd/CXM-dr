@@ -6,14 +6,21 @@ from typing import Any
 
 import gradio as gr
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
-from model import LLM
+from model import LLM, LLMError
 from pipeline import Assistant
 
 assistant = Assistant(LLM())
 app = FastAPI(title="CXM Assistant API")
+
+
+@app.exception_handler(LLMError)
+def llm_error(_: Request, e: LLMError):
+    # رسالة واضحة بالعربي للواجهة، بنفس شكل رد التوضيح/الرفض
+    return JSONResponse(status_code=e.status, content={"type": "reply", "text": e.user_message, "options": []})
 
 
 class SelectRequest(BaseModel):
@@ -43,7 +50,10 @@ def compose_answer(req: ComposeRequest):
 
 
 def _chat(message, history):
-    out = assistant.run(message, [{"role": m["role"], "content": str(m["content"])} for m in history])
+    try:
+        out = assistant.run(message, [{"role": m["role"], "content": str(m["content"])} for m in history])
+    except LLMError as e:
+        return e.user_message
     text = out["text"]
     if out.get("options"):
         text += "\n\nالخيارات: " + " | ".join(out["options"])
