@@ -16,12 +16,17 @@ app_file: app.py
 ```
 
 ## 2. النموذج المستخدم
-`Qwen/Qwen3-4B-Instruct-2507` (يتغير بمتغير البيئة `MODEL_ID`).
+Claude عبر Anthropic API (الافتراضي `claude-opus-5-5`، يتغير بمتغير البيئة `LLM_MODEL` بدون ما نلمس الكود).
+ما يحتاج GPU: الطلبات تروح لـ Anthropic وتنحسب على رصيد المفتاح.
 
-سبب الاختيار (التفاصيل في [وثيقة القرار](docs/model_decision.md)):
-- أفضل دقة في تصنيف المشاعر: 94% مقابل 80% لـ Qwen3-8B.
-- نفس اختيار الأداة (97.6%) ونفس الجواب النهائي (66%) كـ Qwen3-8B، بذاكرة أقل (5.0 GB مقابل 8.4 GB).
-- Qwen2.5-7B استُبعد: الأداة 92.9% والمدخلات 57.1% والجواب النهائي 46%.
+الإعداد:
+1. انسخوا `.env.sample` باسم `.env` وحطوا `ANTHROPIC_API_KEY` (من platform.claude.com/settings/keys، وحطوا حد صرف شهري).
+2. `.env` موجود في `.gitignore`: لا ترفعونه ولا ترسلون المفتاح في الشات.
+3. `LLM_EFFORT` (low/medium/high) يتحكم في عمق التفكير: الافتراضي `low`.
+
+الأخطاء (مفتاح غلط، موديل تقاعد، ضغط، رصيد خلص) ترجع للواجهة كرسالة عربية بنفس شكل الرد: `{"type":"reply","text":"..."}`.
+
+قرار المقارنة القديم بين نماذج Qwen المحلية في [وثيقة القرار](model_decision.md).
 
 رابط الـ Space: (يُضاف بعد الرفع)
 ## 3. هيكل الملفات
@@ -35,7 +40,7 @@ app_file: app.py
 | `tool_impl.py` | تنفيذ الأدوات على البيانات الوهمية (للاختبار فقط) |
 | `generate_data.py` / `data/` | البيانات الوهمية (5 فروع، 6 خدمات، 900 رد، 100 تعليق) |
 | `build_question_bank.py` / `question_bank.csv` | بنك الأسئلة (50 سؤال) |
-| `model.py` | تحميل النموذج |
+| `model.py` | الاتصال بـ Claude API ورسائل الأخطاء بالعربي |
 | `evaluate.py` | التقييم على بنك الأسئلة |
 | `compare_models.py` | مقارنة 3 نماذج (مرحلة 3) |
 | `test_pipeline.py` | اختبار المنطق بدون GPU |
@@ -49,11 +54,11 @@ python build_question_bank.py      # بنك الأسئلة
 python tools_spec.py               # تصدير tools_spec.json
 python test_pipeline.py            # اختبار المنطق (بدون نموذج)
 python demo.py "كم فرع عندنا في جدة؟"
-python evaluate.py --model Qwen/Qwen2.5-7B-Instruct --out results
+python evaluate.py --model claude-opus-5-5 --out results
 python compare_models.py --models <نموذج1> <نموذج2> <نموذج3>
 python app.py                      # يشغل الـ API على المنفذ 7860
 ```
-GPU صغير؟ جربوا `MODEL_ID=Qwen/Qwen2.5-3B-Instruct` أو `LOAD_4BIT=1`.
+قبل التشغيل: جهزوا ملف `.env` (شوفوا القسم 2).
 
 ## 5. قائمة الأدوات (للباك)
 المخرجات بالتفصيل في `tool_impl.py`. الحقل `period` قيمه: `week` (7 أيام) / `month` (30) / `quarter` (90).
