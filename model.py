@@ -57,6 +57,9 @@ class LLM:
         self.client = anthropic.Anthropic(timeout=60.0)
 
     def chat(self, messages, tools=None, max_new_tokens=300) -> str:
+        if not (self.client.api_key or self.client.auth_token):
+            log.error("ANTHROPIC_API_KEY غير موجود. حطه في ملف .env")
+            raise LLMError("فيه مشكلة في إعدادات الخدمة (مفتاح الـ API). تواصل مع فريق التقنية.")
         # max_new_tokens باقي للتوافق مع الكود القديم. Claude يفكّر قبل ما يجاوب والتفكير
         # ينحسب من max_tokens، فنعطيه مساحة كافية بدل الحد الصغير حق النموذج المحلي.
         system, convo = _split_messages(messages)
